@@ -1,220 +1,302 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>Chess Boxing..?</title>
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
-}
-
-#canvas {
-	display: block;
-}
-
-#canvas:focus {
-	outline: none;
-}
-
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
-		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>Chess Boxing..?</title>
+<meta name="description" content="Losing at chess? Throw a glove at your opponent, buy a giant hammer and settle it in the ring.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Chess Boxing..?">
+<meta property="og:description" content="Losing at chess? Throw a glove at your opponent, buy a giant hammer and settle it in the ring.">
+<meta property="og:url" content="https://oddlemma.com/chessboxing/">
+<meta property="og:image" content="https://oddlemma.com/chessboxing/play/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #f7f7f7; background: #1d1420; overflow: hidden; touch-action: none; font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status { position: absolute; inset: 0; visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(3vh, 24px); padding: 16px; box-sizing: border-box;
+	background: #1d1420 repeating-conic-gradient(#241827 0 25%, #1d1420 0 50%) 0 0 / 160px 160px; }
+#top { display: flex; align-items: center; justify-content: center; gap: min(2.5vw, 28px); width: min(1240px, 94vw); }
+#logo { height: min(38vh, 320px); max-width: 92vw; min-width: 0; object-fit: cover; aspect-ratio: 16 / 11; flex-shrink: 1; }
+/* two small windows to play in while you wait (the script at the end) */
+.mini { height: min(36vh, 300px); aspect-ratio: 5 / 4; min-width: 0; border: 2px solid #4a3a4f; border-radius: 14px; background: #0d0d14; cursor: pointer; touch-action: none; }
+.mini.on { border-color: #ffd94d; }
+#mini-fight.on { border-color: #ff7a63; }
+#cards { display: flex; gap: 20px; width: min(880px, 92vw); }
+.card { flex: 1; background: rgba(13, 13, 20, .88); border: 2px solid #4a3a4f; border-radius: 14px; padding: 16px 22px 18px; box-sizing: border-box; }
+.card h2 { margin: 0 0 10px; font-size: 20px; }
+.card.chess h2 { color: #ffd94d; }
+.card.fight h2 { color: #ff7a63; }
+.card dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; margin: 0; font-size: 15px; line-height: 1.35; }
+.card dt { font-weight: 700; white-space: nowrap; }
+.card dd { margin: 0; color: #d2d0d8; }
+#bar { width: min(880px, 92vw); height: 16px; border-radius: 8px; background: #0d0d14; border: 2px solid #4a3a4f; box-sizing: border-box; overflow: hidden; }
+#fill { height: 100%; width: 0; background: #e02b2f; border-radius: 6px; transition: width .15s; }
+#bar.busy #fill { width: 100% !important; animation: busy 1s infinite alternate; }
+@keyframes busy { from { opacity: 1; } to { opacity: .45; } }
+#amount { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+#notice { display: none; background: #5b3943; border: 1px solid #9b3943; border-radius: 8px; padding: 12px 16px; max-width: min(760px, 88vw); text-align: center; white-space: pre-line; }
+[lang=ko] .en, [lang=en] .ko { display: none; }
+@media (max-width: 1000px) { #top { flex-wrap: wrap; gap: 10px; } #logo { order: -1; height: 24vh; margin: 0 20vw; } .mini { height: auto; width: min(42vw, 250px); max-height: 24vh; } }
+@media (max-width: 640px) { #cards { gap: 10px; } .card { padding: 10px 12px; } .card dl { grid-template-columns: 1fr; gap: 1px; font-size: 13px; } .card dd { margin-bottom: 5px; } }
+@media (max-height: 560px) { #logo { height: 24vh; } .card dl { font-size: 13px; gap: 3px 10px; } }
+@media (prefers-reduced-motion: reduce) { #bar.busy #fill { animation: none; } }
+</style>
+<script>
+// the language picked in the game (scripts/core/settings.gd writes it down here), else the browser's
+(() => { let l = null; try { l = localStorage.getItem("chessboxing.language"); } catch {}
+	document.documentElement.lang = (l || navigator.language || "en").startsWith("ko") ? "ko" : "en"; })();
+// this tab was in a match a moment ago (net/page.gd): tell the waiting opponent that it is coming back
+(() => { try { const r = JSON.parse(sessionStorage.getItem("chessboxing.rejoin"));
+	if (r && r.url && Date.now() - r.left < 60000) fetch(r.url, { method: "PUT", body: '{".sv":"timestamp"}' }).catch(() => {}); } catch {} })();
+</script>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <script>/* The engine asks for unreliable channels with a misspelt option, which browsers ignore (they would resend everything). */(()=>{const P=window.RTCPeerConnection&&RTCPeerConnection.prototype;if(!P)return;const make=P.createDataChannel;P.createDataChannel=function(label,o){if(o&&o.maxPacketLifetime!==undefined){o={...o,maxRetransmits:0};delete o.maxPacketLifetime}return make.call(this,label,o)}})()</script><script>/* Building a material stops the page on Windows: up to 5 s each with what this game never uses. Leave out area lights, and everything optional in the general version (the only one without DISABLE_LIGHTMAP), which the engine builds but never draws here. Using lightmaps one day? Then remove this. */(()=>{const G=window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype;if(!G)return;const set=G.shaderSource,V='#version 300 es',N=String.fromCharCode(10),D='#define DISABLE_';G.shaderSource=function(shader,text){if(text.startsWith(V)&&text.includes('defined(DISABLE_LIGHT_AREA)')){const off=text.includes(D+'LIGHTMAP')?['LIGHT_AREA']:['LIGHT_AREA','LIGHTMAP','LIGHT_DIRECTIONAL','LIGHT_OMNI','LIGHT_SPOT','FOG'];text=V+off.filter(x=>!text.includes(D+x)).map(x=>N+D+x).join('')+text.slice(V.length)}return set.call(this,shader,text)}})()</script>
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<noscript>Your browser does not support JavaScript.</noscript>
 
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
+<div id="status">
+	<div id="top">
+		<canvas id="mini-chess" class="mini" width="400" height="320" aria-hidden="true"></canvas>
+		<img id="logo" src="index.png" alt="Chess Boxing..?">
+		<canvas id="mini-fight" class="mini" width="400" height="320" aria-hidden="true"></canvas>
+	</div>
+	<div id="cards">
+		<section class="card chess">
+			<h2><span class="en">Chess</span><span class="ko">체스</span></h2>
+			<dl class="ko">
+				<dt>클릭</dt><dd>말 집기·놓기</dd>
+				<dt>테이블 소품 클릭</dt><dd>회복·시계·평가 막대·최선수</dd>
+				<dt>글러브 클릭</dt><dd>전투 신청</dd>
+				<dt>1~4</dt><dd>표정</dd>
+			</dl>
+			<dl class="en">
+				<dt>Click</dt><dd>pick up and put down pieces</dd>
+				<dt>Click the props</dt><dd>heal, clock, evaluation bar, best move</dd>
+				<dt>Click the gloves</dt><dd>request a fight</dd>
+				<dt>1-4</dt><dd>faces</dd>
+			</dl>
+		</section>
+		<section class="card fight">
+			<h2><span class="en">Fight</span><span class="ko">전투</span></h2>
+			<!-- the same keys as the list in scripts/fight/fight_scene.gd -->
+			<dl class="ko">
+				<dt>WASD · Shift · Space</dt><dd>이동 · 달리기 · 점프</dd>
+				<dt>좌클릭 · 우클릭</dt><dd>공격 · 조준/가드</dd>
+				<dt>1~4 · R · Q</dt><dd>무기 · 장전 · 포션</dd>
+				<dt>G · F · T · V</dt><dd>수류탄 · 연막 · 덫 · 찌르기</dd>
+			</dl>
+			<dl class="en">
+				<dt>WASD · Shift · Space</dt><dd>move · run · jump</dd>
+				<dt>Left · Right click</dt><dd>attack · aim/guard</dd>
+				<dt>1-4 · R · Q</dt><dd>weapons · reload · potion</dd>
+				<dt>G · F · T · V</dt><dd>grenade · smoke · trap · lunge</dd>
+			</dl>
+		</section>
+	</div>
+	<div id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+	<div id="amount"></div>
+	<div id="notice"></div>
+</div>
 
-		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
-		</div>
+<script>
+// Two windows with nothing but a player's silhouette. Left, at the chess table: it looks at the mouse, a click takes a
+// piece and puts it down, the arrows turn its head. Right, in the ring: A/D or the arrows walk, W, up or Space jump, a
+// click punches the bag. The arrows go to the window under the mouse. stopMinis() ends it all before the game takes over.
+(() => {
+	const DARK = "#0c0910", RIM = "rgba(255,236,205,.3)", W = 400, H = 320, TAU = Math.PI * 2;
+	const el = { chess: document.getElementById("mini-chess"), fight: document.getElementById("mini-fight") };
+	const g = { chess: el.chess.getContext("2d"), fight: el.fight.getContext("2d") };
+	const keys = new Set(), mouse = { chess: null, fight: null }, used = { chess: false, fight: false };
+	let active = "fight", frame = 0, last = performance.now(), time = 0;
+	const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), near = (a, b, k) => a + (b - a) * k;
 
-		<script src="index.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":8191240,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
+	// ------------------------------------------------ shapes
+	const fill = (c, path) => { c.beginPath(); path(c); c.closePath(); c.fillStyle = DARK; c.fill(); c.strokeStyle = RIM; c.lineWidth = 2; c.stroke(); };
+	const head = (c, x, y, look, tilt) => {   // the boxer: a big square head in a knitted hat
+		c.save(); c.translate(x, y); c.rotate(tilt);
+		fill(c, c => c.roundRect(-42, -34, 84, 68, 16));
+		fill(c, c => c.roundRect(-36 + look * 5, -72, 72, 40, [22, 22, 4, 4]));
+		fill(c, c => c.roundRect(-47 + look * 3, -42, 94, 22, 8));
+		c.restore();
+	};
+	const PIECES = {
+		pawn: [[-11, 0], [11, 0], [9, -6], [4, -10], [4, -20], [7, -23], [-7, -23], [-4, -20], [-4, -10], [-9, -6]],
+		rook: [[-13, 0], [13, 0], [10, -7], [8, -28], [12, -31], [12, -40], [5, -40], [5, -36], [-5, -36], [-5, -40], [-12, -40], [-12, -31], [-8, -28], [-10, -7]],
+		knight: [[-13, 0], [13, 0], [10, -7], [12, -22], [8, -36], [2, -43], [-3, -37], [-15, -26], [-14, -20], [-4, -23], [-9, -8]],
+		queen: [[-13, 0], [13, 0], [9, -7], [5, -32], [12, -50], [5, -42], [0, -53], [-5, -42], [-12, -50], [-5, -32], [-9, -7]],
+	};
+	const piece = (c, p) => {
+		fill(c, c => PIECES[p.kind].forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](p.x + x * 1.15, p.y + y * 1.15)));
+		if (p.kind === "pawn") fill(c, c => c.arc(p.x, p.y - 33, 9, 0, TAU));
+	};
+	const lamp = (c, x, warm, cold) => {
+		const a = c.createRadialGradient(x, 90, 20, x, 130, 260);
+		a.addColorStop(0, warm); a.addColorStop(1, cold);
+		c.fillStyle = a; c.fillRect(0, 0, W, H);
+	};
+	const cap = (c, x, y, w, text, down) => {   // a key
+		c.fillStyle = "#f1e6c8"; c.beginPath(); c.roundRect(x, y + (down ? 3 : 0), w, 26, 6); c.fill();
+		c.fillStyle = "#2b2530"; c.beginPath(); c.roundRect(x + 2, y + 2 + (down ? 3 : 0), w - 4, down ? 22 : 19, 5); c.fill();
+		c.fillStyle = "#f1e6c8"; c.font = "700 13px system-ui, sans-serif"; c.textAlign = "center"; c.fillText(text, x + w / 2, y + 17 + (down ? 3 : 0));
+	};
 
-(function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
-
-	let initializing = true;
-	let statusMode = '';
-
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
+	// ------------------------------------------------ left: the chess table
+	const DESK = 236;
+	const table = { look: 0, up: 0, hand: { x: 292, y: DESK + 16 }, held: null, squish: 0,
+		pieces: [["rook", 60], ["knight", 116], ["queen", 200], ["pawn", 268], ["pawn", 330]].map(([kind, x]) => ({ kind, x, y: DESK + 30, vy: 0 })) };
+	const drawChess = dt => {
+		const c = g.chess, t = table, m = mouse.chess, ease = 1 - Math.exp(-12 * dt), arrow = active === "chess";
+		const turn = arrow ? keys.has("ArrowRight") - keys.has("ArrowLeft") : 0, nod = arrow ? keys.has("ArrowDown") - keys.has("ArrowUp") : 0;
+		t.look = near(t.look, turn || (m ? clamp((m.x - 200) / 160, -1, 1) : Math.sin(time * .7) * .35), ease);
+		t.up = near(t.up, nod || (m ? clamp((m.y - 130) / 130, -1, 1) : 0), ease);
+		const goal = m ? { x: clamp(m.x, 24, 376), y: clamp(m.y, 120, DESK + 40) } : { x: 292, y: DESK + 16 };
+		t.hand.x = near(t.hand.x, goal.x, ease); t.hand.y = near(t.hand.y, goal.y, ease);
+		for (const p of t.pieces) {
+			if (p === t.held) { p.x = t.hand.x; p.y = t.hand.y + 34; continue; }
+			if (p.y < DESK + 30) { p.vy += 1500 * dt; p.y = Math.min(DESK + 30, p.y + p.vy * dt); } else p.vy = 0;
 		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
+		lamp(c, 200, "#ffcf6b", "#4a2a1c");
+		const breath = Math.sin(time * 1.8) * 2, x = 200 + t.look * 9, y = 142 + t.up * 9 + breath;
+		fill(c, c => c.roundRect(152, 170 + breath, 96, 90, 26));
+		for (const [side, hx, hy] of [[-1, 118, DESK + 12], [1, t.hand.x, t.hand.y]]) {   // arms and gloves
+			c.lineCap = "round";
+			for (const [color, w] of [[RIM, 26], [DARK, 22]]) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(200 + side * 40, 200 + breath); c.quadraticCurveTo(200 + side * 74, 232, hx, hy); c.stroke(); }
 		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
-	}
+		head(c, x, y, t.look, t.look * .1);
+		fill(c, c => { c.moveTo(-4, DESK + 84); c.lineTo(26, DESK); c.lineTo(374, DESK); c.lineTo(404, DESK + 84); });
+		c.fillStyle = "#8a5227"; c.beginPath(); c.moveTo(34, DESK + 5); c.lineTo(366, DESK + 5); c.lineTo(392, H); c.lineTo(8, H); c.fill();   // lit, so that the pieces stand out
+		c.fillStyle = "#c98f4d";
+		for (let i = 0; i < 8; i += 2) { const a = 60 + i * 35, b = 44 + i * 39; c.beginPath(); c.moveTo(a, DESK + 12); c.lineTo(a + 35, DESK + 12); c.lineTo(b + 39, DESK + 42); c.lineTo(b, DESK + 42); c.fill(); }
+		for (let i = 1; i < 8; i += 2) { const a = 44 + i * 39, b = 26 + i * 43.5; c.beginPath(); c.moveTo(a, DESK + 42); c.lineTo(a + 39, DESK + 42); c.lineTo(b + 43.5, H); c.lineTo(b, H); c.fill(); }
+		for (const p of t.pieces) if (p !== t.held) piece(c, p);
+		fill(c, c => c.arc(118, DESK + 12, 19, 0, TAU));
+		if (t.held) piece(c, t.held);
+		fill(c, c => c.arc(t.hand.x, t.hand.y, 19, 0, TAU));
+		if (!used.chess) {   // a pointer: click here
+			const k = (Math.sin(time * 4) + 1) * 3;
+			c.save(); c.translate(204 + k, 206 + k); c.fillStyle = "#fff"; c.strokeStyle = "#2b2530"; c.lineWidth = 2; c.beginPath();
+			for (const [i, [a, b]] of [[0, 0], [0, 24], [6, 18], [11, 28], [15, 26], [10, 16], [18, 16]].entries()) c[i ? "lineTo" : "moveTo"](a, b);
+			c.closePath(); c.fill(); c.stroke(); c.restore();
+		}
+	};
+	const clickChess = m => {
+		const t = table;
+		t.hand.x = m.x; t.hand.y = clamp(m.y, 120, DESK + 40);
+		if (t.held) { t.held.x = clamp(m.x, 40, 360); t.held.vy = 0; t.held = null; return; }
+		const p = t.pieces.reduce((a, b) => Math.abs(a.x - m.x) < Math.abs(b.x - m.x) ? a : b);
+		if (Math.abs(p.x - m.x) < 40) t.held = p;
+	};
 
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
+	// ------------------------------------------------ right: the ring
+	const FLOOR = 262, BAG = 306;
+	const ring = { x: 130, y: 0, vy: 0, to: 1, step: 0, punch: 1, hand: 0, swing: 0, spin: 0 };
+	const punch = () => {
+		const r = ring;
+		r.punch = 0; r.hand = 1 - r.hand;
+		const far = BAG - r.x;
+		if (Math.sign(far) === r.to && Math.abs(far) < 118 && r.y < 90) r.spin += r.to * 5.5;
+	};
+	const jump = () => { if (ring.y === 0) ring.vy = 520; };
+	const drawFight = dt => {
+		const c = g.fight, r = ring, arrows = active === "fight";
+		const go = (keys.has("KeyD") || arrows && keys.has("ArrowRight")) - (keys.has("KeyA") || arrows && keys.has("ArrowLeft"));
+		if (go) { r.to = go; r.x += go * 190 * dt; r.step += dt * 13; } else r.step = 0;
+		r.x = clamp(r.x, 44, 356);
+		if (Math.abs(r.x - BAG) < 52 && r.y < 60) r.x = BAG + Math.sign(r.x - BAG || -1) * 52;   // the bag is in the way
+		r.vy -= 1500 * dt; r.y = Math.max(0, r.y + r.vy * dt); if (r.y === 0) r.vy = Math.max(0, r.vy);
+		r.punch = Math.min(1, r.punch + dt * 4.5);
+		r.spin += (-r.swing * 38 - r.spin * 1.6) * dt; r.swing = clamp(r.swing + r.spin * dt, -1.1, 1.1);
+		lamp(c, 200, "#ff8a5c", "#3d1626");
+		c.strokeStyle = "rgba(12,9,16,.55)"; c.lineWidth = 5;
+		for (const y of [150, 186, 222]) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+		fill(c, c => c.rect(-4, FLOOR, W + 8, 70));
+		c.save(); c.translate(BAG, 0); c.rotate(-r.swing * .55);
+		c.strokeStyle = DARK; c.lineWidth = 5; c.beginPath(); c.moveTo(0, -10); c.lineTo(0, 110); c.stroke();
+		fill(c, c => c.roundRect(-24, 106, 48, 116, 16)); c.restore();
+		const foot = FLOOR - r.y, bob = go && !r.y ? Math.abs(Math.sin(r.step)) * 5 : Math.sin(time * 3) * 1.5, out = r.punch < 1 ? Math.sin(Math.min(1, r.punch * 1.25) * Math.PI) : 0;
+		c.save(); c.translate(r.x, foot); c.scale(r.to, 1);
+		for (const s of [-1, 1]) { const sw = r.y ? s * 8 : Math.sin(r.step) * s * 13; fill(c, c => c.roundRect(-9 + s * 11 + sw, -30, 19, 30, 7)); }
+		const glove = (which, x, y) => { const k = which === r.hand ? out : 0; fill(c, c => c.ellipse(x + k * 58, y - k * 12, 20 + k * 4, 18 + k * 2, 0, 0, TAU)); };
+		glove(0, 34, -62 - bob);
+		fill(c, c => c.roundRect(-25 + out * 4, -76 - bob, 50, 54, 16));
+		head(c, 4 + out * 8, -106 - bob, .8, out * .08);
+		glove(1, 18, -52 - bob);
+		c.restore();
+		if (!used.fight) { cap(c, 22, 20, 30, "A"); cap(c, 56, 20, 30, "D"); cap(c, 94, 20, 74, "Space"); }
+	};
+
+	// ------------------------------------------------ input, only while loading
+	const off = new AbortController(), on = (o, what, f) => o.addEventListener(what, f, { signal: off.signal });
+	const PLAY = ["KeyA", "KeyD", "KeyW", "KeyS", "Space", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+	on(window, "keydown", e => {
+		if (!PLAY.includes(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
+		e.preventDefault();
+		keys.add(e.code);
+		const chess = active === "chess" && e.code.startsWith("Arrow");
+		used[chess ? "chess" : "fight"] = true;
+		if (!e.repeat && (e.code === "Space" || e.code === "KeyW" || e.code === "ArrowUp" && !chess)) jump();
+	});
+	on(window, "keyup", e => keys.delete(e.code));
+	on(window, "blur", () => keys.clear());
+	const pick = which => { active = which; for (const k in el) el[k].classList.toggle("on", k === which); };
+	for (const which in el) {
+		const at = e => { const b = el[which].getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H }; };
+		on(el[which], "pointermove", e => { pick(which); mouse[which] = at(e); });
+		on(el[which], "pointerleave", () => mouse[which] = null);
+		on(el[which], "pointerdown", e => {
+			e.preventDefault();   // the keyboard stays with the page
+			pick(which); mouse[which] = at(e); used[which] = true;
+			if (which === "chess") clickChess(at(e)); else { ring.to = at(e).x < ring.x ? -1 : 1; punch(); }
 		});
 	}
-
-	function displayFailureNotice(err) {
+	const sharp = Math.min(2, window.devicePixelRatio || 1);
+	for (const k in el) { el[k].width = W * sharp; el[k].height = H * sharp; g[k].scale(sharp, sharp); }
+	const tick = now => {
+		const dt = Math.min(.04, (now - last) / 1000); last = now; time += dt;
+		drawChess(dt); drawFight(dt);
+		frame = requestAnimationFrame(tick);
+	};
+	frame = requestAnimationFrame(tick);
+	window.stopMinis = () => { off.abort(); cancelAnimationFrame(frame); keys.clear(); };
+})();
+</script>
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9071360,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+(() => {
+	const $ = id => document.getElementById(id), status = $("status"), bar = $("bar"), amount = $("amount");
+	const ko = document.documentElement.lang === "ko";
+	const fail = err => {
 		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
-	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
-
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
-	}
-}());
-		</script>
-	</body>
+		$("notice").textContent = err instanceof Error ? err.message : typeof err === "string" ? err : "An unknown error occurred.";
+		$("notice").style.display = "block";
+		bar.style.display = amount.style.display = "none";
+	};
+	const mb = n => (n / 1048576).toFixed(1);
+	status.style.visibility = "visible";
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length) return fail((ko ? "이 브라우저에서는 게임을 열 수 없어요. 빠진 기능:\n" : "This browser cannot run the game. Missing:\n") + missing.join("\n"));
+	new Engine(GODOT_CONFIG).startGame({
+		onProgress(current, total) {
+			if (!(current > 0 && total > 0)) return;
+			const part = Math.min(1, current / total);
+			$("fill").style.width = part * 100 + "%";
+			bar.setAttribute("aria-valuenow", Math.round(part * 100));
+			amount.textContent = `${mb(current)} / ${mb(total)} MB`;
+			if (part >= 1) { bar.classList.add("busy"); amount.textContent += ko ? " · 게임을 여는 중" : " · starting the game"; }
+		},
+	}).then(() => { window.stopMinis(); status.remove(); $("canvas").focus(); }, fail);
+})();
+</script>
+</body>
 </html>
 
