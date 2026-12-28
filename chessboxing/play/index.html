@@ -223,6 +223,13 @@ const KOREAN = false;   // English only for now, as in scripts/core/settings.gd
 	if (!g) return;
 	const own = {};
 	for (const k of ["shaderSource", "compileShader", "getShaderParameter", "attachShader", "detachShader", "bindAttribLocation", "transformFeedbackVaryings", "linkProgram", "getProgramParameter", "deleteShader"]) own[k] = g[k].bind(g);
+	// The engine asks before it shows every picture whether cutting (scissor) is on, and the answer has to come all the way
+	// from the graphics card: half the time of a busy frame. It is remembered here instead.
+	const on = g.enable.bind(g), off = g.disable.bind(g), ask = g.getParameter.bind(g);
+	let cutting = false;
+	g.enable = what => { if (what === g.SCISSOR_TEST) cutting = true; on(what); };
+	g.disable = what => { if (what === g.SCISSOR_TEST) cutting = false; off(what); };
+	g.getParameter = what => what === g.SCISSOR_TEST ? cutting : ask(what);
 	const parallel = g.getExtension("KHR_parallel_shader_compile");
 	if (record) { st.known = true; st.hits = 1e9; }   // (nothing to wait for: draw it all)
 	const index = new Map(), pool = new Map(), queue = [];
@@ -240,7 +247,7 @@ const KOREAN = false;   // English only for now, as in scripts/core/settings.gd
 		own.linkProgram(p);
 		return p;
 	};
-	let waiting = [], left = [];
+	let waiting = [], left = [], chess = 0;
 	const start = one => {
 		if (one.taken) return;   // (the engine was faster)
 		one.program = build(one);
@@ -251,6 +258,7 @@ const KOREAN = false;   // English only for now, as in scripts/core/settings.gd
 		st.done += waiting.length - still.length;
 		if (waiting.length && !still.length && !st.menuAt) st.menuAt = performance.now();
 		waiting = still;
+		if (chess && !st.wanted && window.chessboxingWay === "bot") left.splice(0, chess).forEach(start), chess = 0;   // (picked while it loads: straight there)
 		if (left.length && st.wanted) for (const one of left.splice(0, st.fast ? 200 : Math.max(0, 3 - waiting.length)))   // (few at a time: the menu goes on)
 			 one.taken ? st.done++ : start(one);
 		if (waiting.length || left.length) setTimeout(look, 40);
@@ -264,6 +272,7 @@ const KOREAN = false;   // English only for now, as in scripts/core/settings.gd
 		for (const one of all) { const k = key(one.v, one.f, one.names, one.feedback); pool.has(k) ? pool.get(k).push(one) : pool.set(k, [one]); }
 		st.total = all.length;
 		left = all.slice(d.menu);
+		chess = d.chess;
 		all.slice(0, d.menu).forEach(start);
 		g.flush();
 		st.known = true;
@@ -308,7 +317,7 @@ const KOREAN = false;   // English only for now, as in scripts/core/settings.gd
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":11074028,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":11091712,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 (() => {
 	const $ = id => document.getElementById(id), status = $("status"), bar = $("bar"), amount = $("amount");
